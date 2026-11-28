@@ -161,11 +161,15 @@ COPY etc/stop*.txt \
 COPY etc/dummy.snippet.xml /tmp/salamancadata
 
 
-# add cronjob for XML preparation before indexing
-RUN echo "30 00 * * * /usr/bin/prepare-xml.sh >> /var/log/sphinx/prepare-xml.log 2>&1" > /etc/crontabs/root
-# add cronjob for indexer to pick up new materials even without restarting sphinxsearch/container
-RUN echo "30 03 * * * /usr/bin/indexer --quiet --rotate --all 2>&1 | grep -v 'duplicate' >> /var/log/sphinx/indexer.log" >> /etc/crontabs/root
+# add cronjobs for XML preparation before indexing and for indexing itself
+# RUN echo "30 00 * * * /usr/bin/prepare-xml.sh >> /var/log/sphinx/prepare-xml.log 2>&1" > /etc/crontabs/root
+# RUN echo "30 03 * * * /usr/bin/indexer --quiet --rotate --all 2>&1 | grep -v 'duplicate' >> /var/log/sphinx/indexer.log" >> /etc/crontabs/root
 
+RUN printf '%s\n' \
+      'SALAMANCA_DATA=/var/data/existdb/data/export/' \
+      '30 00 * * * /usr/bin/prepare-xml.sh >> /var/log/sphinx/prepare-xml.log 2>&1' \
+      '30 03 * * * /usr/bin/index-all.sh >> /var/log/sphinx/indexer.log 2>&1' \
+      > /etc/crontabs/root
 
 
 # === Install OpenSphinxsearch

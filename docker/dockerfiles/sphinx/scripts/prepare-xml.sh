@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
-
+: "${SALAMANCA_DATA:=/var/data/existdb/data/export/}"
+export SALAMANCA_DATA
 STAMP=/var/lib/sphinx/.snippet-sed-stamp
 SEDF=/etc/sphinx/prepare.sed
 START=$(mktemp)

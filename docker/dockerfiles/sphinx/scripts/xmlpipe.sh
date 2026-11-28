@@ -6,6 +6,9 @@
 # Preparation means removing the XML prolog and namespace declaration
 # from the XML files.
 
+: "${SALAMANCA_DATA:=/var/data/existdb/data/export/}"
+export SALAMANCA_DATA
+
 echo '<?xml version="1.0" encoding="utf-8" standalone="yes"?>'
 echo '<sphinx:docset>'
 
