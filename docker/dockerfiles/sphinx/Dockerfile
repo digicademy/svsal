@@ -35,10 +35,11 @@
 #
 # When deploying, set SERVER_NAME with a build argument, e.g.:
 #   `--build-arg SERVER_NAME="search.salamanca.school"` or `--build-arg SERVER_NAME=${SERVER_NAME}` (where SERVER_NAME is set in the environment)
-#
-# As of 2024-12-16, this installs
-# - php7.4
-# - sphinxsearch 2.2.11-6
+
+# TODO: If the systemd-timer-controlled xml preparation and indexing prove to work well,
+#       remove the cron-controlled routines from the image. Probably we don't need cron
+#       or even OpenRC at all anymore and can remove that, too (check and adjust the
+#       init scripts)!
 
 FROM php:7.4-fpm-alpine
 # 2026-11-02: php:7.4.33-fpm-alpine3.16
