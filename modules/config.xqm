@@ -102,10 +102,12 @@ declare variable $config:svnserver := "";
 
 (: the digilib image service :)
 (:declare variable $config:digilibServerScaler     := "https://c104-131.cloud.gwdg.de:8443/digilib/Scaler/IIIF/svsal!";:)
-declare variable $config:digilibServerScaler     := "https://c099-013.cloud.gwdg.de/digilib/Scaler/IIIF/svsal!";
+(:declare variable $config:digilibServerScaler     := "https://c099-013.cloud.gwdg.de/digilib/Scaler/IIIF/svsal!";:)
+declare variable $config:digilibServerScaler     := "https://facs.salamanca.school/digilib/Scaler/IIIF/svsal!";
 (: the digilib manifest service :)
 (:declare variable $config:digilibServerManifester := "https://c104-131.cloud.gwdg.de:8443/digilib/Manifester/IIIF/svsal!";:)
-declare variable $config:digilibServerManifester := "https://c099-013.cloud.gwdg.de/digilib/Manifester/IIIF/svsal!";
+(:declare variable $config:digilibServerManifester := "https://c099-013.cloud.gwdg.de/digilib/Manifester/IIIF/svsal!";:)
+declare variable $config:digilibServerManifester := "https://facs.salamanca.school/digilib/Manifester/IIIF/svsal!";
 
 declare variable $config:urnresolver             := 'http://nbn-resolving.de/urn/resolver.pl?';
 

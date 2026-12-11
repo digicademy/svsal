@@ -53,7 +53,7 @@ declare function iiif:mkMultiVolumeCollection($workId as xs:string, $tei as node
     let $debug := if ($config:debug = "trace") then console:log("iiif:mkMultiVolumeCollection running (" || $workId || " requested) ...") else ()
     let $id := $config:iiifPresentationServer || "collection/" || $workId
     let $label := string-join(for $a in $tei//tei:titleStmt/tei:author return normalize-space($a), "/") || ": " ||
-        normalize-space($tei//tei:titleStmt/tei:title[@type="main"]/text()) || " [multi-volume collection]"
+                    normalize-space($tei//tei:titleStmt/tei:title[@type="main"]/text()) || " [multi-volume collection]"
     let $viewingHint := "multi-part"
     let $license         := "" (: TODO: which license for image data? https://creativecommons.org/licenses/by/4.0/ :)
     let $attribution     := "Presented by the project 'The School of Salamanca. A Digital Collection of Sources and a Dictionary of its Juridical-Political Language.' (http://salamanca.adwmainz.de)"
@@ -61,10 +61,8 @@ declare function iiif:mkMultiVolumeCollection($workId as xs:string, $tei as node
     (: get manifests for each volume :)
     let $volumeFileNames := for $fileName in $tei/tei:text/tei:group/xi:include/@href return $fileName
     let $debug := if ($config:debug = "trace") then console:log("Get manifests for " || string-join($volumeFileNames, ', ') || "...") else ()
-
     let $volumeNodes := for $fileName in $volumeFileNames return doc($config:tei-works-root || '/' || $fileName)//tei:TEI
     let $debug := if ($config:debug = "trace") then console:log("(These correspond to the following Work-Ids: " || string-join($volumeNodes/@xml:id/string(), ', ') || ").") else ()
-
     let $volumeManifests := for $teiNode in $volumeNodes return iiif:mkSingleVolumeManifest($teiNode/@xml:id, $teiNode, $id)
     let $manifests := array {for $manifest in $volumeManifests return $manifest}
 
@@ -89,7 +87,10 @@ declare function iiif:mkMultiVolumeCollection($workId as xs:string, $tei as node
 (: includes single-volume works as well as single volumes as part of multi-volume works:)
 (: volumeId: xml:id of TEI node of single TEI file, e.g. "W0004" or "W0013_Vol01" :)
 declare function iiif:mkSingleVolumeManifest($volumeId as xs:string, $teiDoc as node(), $collectionId as xs:string?) {
-    let $debug := if ($config:debug = "trace") then console:log("iiif:mkSingleVolumeManifest running (" || $volumeId || " requested) ...") else ()
+    let $debug := if ($config:debug = "trace") then console:log("iiif:mkSingleVolumeManifest running (Parameters: " ||
+                                                                "$volumeId=" || $volumeId || ", " ||
+                                                                "count($teiDoc)=" || count($teiDoc) || ", " ||
+                                                                "$collectionId=" || $collectionId || ") ...") else ()
     let $tei := util:expand($teiDoc)
     (: File metadata section :)
     let $id := $config:iiifPresentationServer || $volumeId || "/manifest"
@@ -163,7 +164,10 @@ declare function iiif:mkSingleVolumeManifest($volumeId as xs:string, $teiDoc as 
     @tei The TEI node of the volume.
     @thumbnailUrl The complete URL of the thumbnail, as also stated in the "thumbnail" field's "@id" attribute :)
 declare function iiif:mkSequence($volumeId as xs:string, $tei as node(), $thumbnailUrl as xs:string) {
-    let $debug := if ($config:debug = "trace") then console:log("iiif:mkSequence running...") else ()
+    let $debug := if ($config:debug = "trace") then console:log("iiif:mkSequence running (Parameters: " ||
+                                                                "$volumeId=" || $volumeId || ", " ||
+                                                                "count($tei)=" || count($tei) || ", " ||
+                                                                "$thumbnailUrl=" || $thumbnailUrl || ") ...") else ()
 
     let $id := $config:iiifPresentationServer || $volumeId || "/sequence/normal"
 
@@ -217,18 +221,26 @@ declare function iiif:mkSequence($volumeId as xs:string, $tei as node(), $thumbn
 };
 
 declare function iiif:mkCanvasFromTeiFacs($volumeId as xs:string, $facs as xs:string, $index as xs:integer) {
-
+    (: 
+    let $debug := if ($config:debug = "info") then console:log("iiif:mkCanvasFromTeiFacs running (" || $volumeId || " requested) ...") else ()
+    let $debug := if ($config:debug = "trace") then console:log("iiif:mkCanvasFromTeiFacs running (Parameters: " ||
+                                                                "$volumeId=" || $volumeId || ", " ||
+                                                                "$facs=" || $facs || ", " ||
+                                                                "$index=" || $index || ") ...") else ()
+    :)
     let $id := $config:iiifPresentationServer || $volumeId || "/canvas/p" || string($index)
     let $label := "p. " || string($index)
 
-    let $digilibImageId := $config:iiifImageServer || iiif:teiFacs2IiifImageId($facs)
-    let $digilibImageJsonId := $digilibImageId || "/info.json"
+    let $digilibImageId := $config:iiifImageServer || encode-for-uri(iiif:teiFacs2IiifImageId($facs))
+    let $digilibImageJsonId := xs:anyURI($digilibImageId || "/info.json")
     (: get image height and width from the digilib server (i.e. from each image json file): :)
-    let $options := map { "liberal": true(), "duplicates": "use-last" }
+    let $options := map { "liberal": true(), "duplicates": "use-first" }
     
-    let $debug := if ($config:debug = ('trace')) then console:log('Getting image resource from digilib server: ' || $digilibImageId) else ()
+    (: let $debug := if ($config:debug = ('trace')) then console:log('Getting image resource from digilib server: ' || $digilibImageJsonId || " ...") else () :)
+    (: let $manifestString := unparsed-text($digilibImageJsonId) :)
+    (: let $debug := if ($config:debug = ('trace')) then console:log('Parsing manifest string (' || string-length($manifestString) || " bytes) ...") else () :)
     let $digilibImageResource := json-doc($digilibImageJsonId, $options)
-    
+
     let $imageHeight := map:get($digilibImageResource, "height")
     let $imageWidth := map:get($digilibImageResource, "width")
 
