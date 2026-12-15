@@ -2267,7 +2267,7 @@ declare function admin:createRoutes($wid as xs:string) {
         <div>
             <h2>Routing information</h2>
             <p>Created {array:size($routingTable)} routing entries for {$wid}, saved at {$routingSaveStatus} and exported to {$routingExportStatus}.<br/>
-               Posted to caddy server: {$entriesBefore} + {array:size($routingTable)} = {$newTotalEntries} routing entries now.</p>
+            </p>
             <p>It all took {$runtimeString}.</p>
         </div>
 };
