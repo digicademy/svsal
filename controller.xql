@@ -235,6 +235,7 @@ return
                         case "admin.html"
                         case "corpus-admin.html"
                         case "create-lists.html"
+                        case "create-lists-dict.html"
                         case "iiif-admin.html"
                         case "rendertherest.html"
                         case "render.html"

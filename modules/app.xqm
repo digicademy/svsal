@@ -252,7 +252,8 @@ let $output := <i18n:text key="lemmata">Lemma</i18n:text>
 };:)
 
 declare function app:LEMfinalFacets ($node as node(), $model as map (*), $lang as xs:string?) {
-    for $item in (collection($config:tei-lemmata-root)//tei:TEI[.//tei:text/@type eq "lemma_article"])
+    let $debug := if ($config:debug = ("trace")) then console:log("[APP] Building Lemma facets (Js) for " || $lang || "...") else ()
+    let $output := for $item in (collection($config:tei-lemmata-root)//tei:TEI[.//tei:text/@type eq "lemma_article"])
         let $title          :=  $item//tei:titleStmt/tei:title[@type='short']
         let $status         :=  $item//tei:revisionDesc/@status/string()
         let $firstChar      :=  substring($title, 1, 1)
@@ -268,18 +269,22 @@ declare function app:LEMfinalFacets ($node as node(), $model as map (*), $lang a
                                 else if ($firstCharAut = ('M','N','O','P','Q','R')) then 'M - R'
                                 else                                                     'S - Z'
         (:let $aid          :=  xs:string($item/@xml:id):)
-        let $getLemmaId     :=  $item/@xml:id
-        let $lemmaRefString :=  'lemma.html?lid=' || $getLemmaId
-        return
-                '&#123;' 
-                || '"title":'                    || '"'|| $title          || '",'     (:default sorting:)
-                || '"titleFacet":'               || '"'|| $titleFacet     || '",' (:facet I:)
-                || '"status":'                   || '"'|| $status         || '",'
-                || '"author":'                   || '"'|| $author         || '",'
-                || '"sortName":'                 || '"'|| $sortName       || '",'     (:second sorting:)
-                || '"authorFacet":'              || '"'|| $authorFacet    || '",' (:facet II:)
-                || '"lemmaRefString":'           || '"'|| $lemmaRefString || '",'
-                || '&#125;' || ','
+        let $lid            :=  $item/ancestor-or-self::tei:TEI/@xml:id[1]
+        let $lemmaUrl       :=  $config:idserver || '/lemmata/' || $lid
+        let $doi            :=  $item//tei:publicationStmt//tei:idno[@type eq "DOI"][1]
+
+        return map:merge( map   {
+                "title" :       xs:string($title),     (:default sorting:)
+                "titleFacet" :  xs:string($titleFacet), (:facet I:)
+                "status" :      xs:string($status),
+                "author" :      xs:string($author),
+                "sortName" :    xs:string($sortName),     (:second sorting:)
+                "authorFacet" : xs:string($authorFacet), (:facet II:)
+                "lemmaUrl" :    xs:string($lemmaUrl),
+                "doi" :         xs:string($doi)
+            }
+        )
+    return array { $output }
 };
 
 
@@ -335,10 +340,10 @@ declare function app:WRKfinalFacets ($node as node(), $model as map (*), $lang a
                                          )) then "yes"
                 else "no"
             let $wrkLink        :=  $config:idserver || '/texts/' || $wid
-    
+
             let $name           :=  sutil:formatName($item//tei:titleStmt/tei:author[1]/tei:persName)
             let $sortName       :=  string-join(for $a in $item/tei:fileDesc/tei:titleStmt/tei:author/tei:persName/tei:surname return sutil:strip-diacritics(lower-case($a)), " &amp; ")
- (:lower-casing for equal sorting:)
+            (: lower-casing for equal sorting :)
             let $firstChar      :=  upper-case(substring($item//tei:titleStmt/tei:author[1]//tei:surname[1], 1, 1))
             let $nameFacet      :=       
                      if ($firstChar = ('A','B','C','D','E','F')) then 'A - F'
@@ -349,15 +354,17 @@ declare function app:WRKfinalFacets ($node as node(), $model as map (*), $lang a
    With the new infrastructure, the catalogue view is at URLs like:
        https://id.test.salamanca.school/texts/W0095?mode=details
             let $workDetails    :=  'workdetails.html?wid=' ||  $wid
-:)          let $typeWork :=   if ($item/ancestor-or-self::tei:TEI//tei:revisionDesc/@status =
+:)
+            let $typeWork :=   if ($item/ancestor-or-self::tei:TEI//tei:revisionDesc/@status =
                                          ( 'a_raw',
                                            'b_cleared',
                                            'c_hyph_proposed',
                                            'd_hyph_approved',
                                            'e_emended_unenriched',
                                            'f_enriched'
-                                          )) then "Facsimiles"
-else if ($item/ancestor-or-self::tei:TEI//tei:revisionDesc/@status =
+                                          )) then
+                                    "Facsimiles"
+                                else if ($item/ancestor-or-self::tei:TEI//tei:revisionDesc/@status =
                                          ( 'a_raw',
                                            'b_cleared',
                                            'c_hyph_proposed',
@@ -366,8 +373,9 @@ else if ($item/ancestor-or-self::tei:TEI//tei:revisionDesc/@status =
                                            'f_enriched', 
                                            'g_enriched_approved',
                                            'h_revised'
-                                          ) and contains($item//tei:encodingDesc/tei:editorialDecl/tei:p/@xml:id, 'AEW'))  then "Automatically Edited Work"
-                            else if ($item/ancestor-or-self::tei:TEI//tei:revisionDesc/@status =
+                                          ) and contains($item//tei:encodingDesc/tei:editorialDecl/tei:p/@xml:id, 'AEW')) then
+                                    "Automatically Edited Work"
+                                else if ($item/ancestor-or-self::tei:TEI//tei:revisionDesc/@status =
                                          ( 'a_raw',
                                            'b_cleared',
                                            'c_hyph_proposed',
@@ -376,14 +384,16 @@ else if ($item/ancestor-or-self::tei:TEI//tei:revisionDesc/@status =
                                            'f_enriched', 
                                            'g_enriched_approved',
                                            'h_revised'
-                                          ) and contains($item//tei:encodingDesc/tei:editorialDecl/tei:p/@xml:id, 'RW'))  then "Reference Work"
-else 'Edited Work'
+                                          ) and contains($item//tei:encodingDesc/tei:editorialDecl/tei:p/@xml:id, 'RW')) then
+                                    "Reference Work"
+                                else
+                                    "Edited Work"
             let $workDetails    :=  $config:idserver || '/texts/' || $wid || '?mode=details'
             let $DetailsInfo    :=  i18n:process(<i18n:text key="details">Katalogeintrag</i18n:text>, $lang, "/db/apps/salamanca/data/i18n", "en")
-    
+
             let $workImages     :=  'viewer-standalone.html?wid=' ||  $wid
             let $FacsInfo       :=  i18n:process(<i18n:text key="facsimiles">Bildansicht</i18n:text>, $lang, "/db/apps/salamanca/data/i18n", "en")
-    
+
             let $printingPlace  :=  
                 if ($item//tei:pubPlace[@role = 'thisEd']) then $item//tei:pubPlace[@role = 'thisEd']
                 else $item//tei:pubPlace[@role = 'firstEd']
@@ -407,16 +417,21 @@ else 'Edited Work'
                 if ($item//tei:sourceDesc//tei:publisher[@n="thisEd"]) then 
                      ': ' || $item//tei:sourceDesc//tei:publisher[@n="thisEd"][1]/tei:persName[1]/tei:surname
                 else ': ' || $item//tei:sourceDesc//tei:publisher[@n="firstEd"][1]/tei:persName[1]/tei:surname
-    
-            let $language       :=
-                i18n:process(if ($item/parent::tei:TEI//tei:text/@xml:lang = 'la') then <i18n:text key="latin">Latein</i18n:text>
-                                                                                   else <i18n:text key="spanish">Spanisch</i18n:text>
-                            , $lang, "/db/apps/salamanca/data/i18n", "en")
-                let $facetAvailability :=
-                i18n:process(if (($WIPstatus eq 'yes')) then <i18n:text key="facsimiles">Facsimiles</i18n:text>
-                                                      else if (($WIPstatus eq 'no') and contains($item//tei:encodingDesc/tei:editorialDecl/tei:p/@xml:id, 'AEW')) then  <i18n:text key="AEW">Automatically Edited Work</i18n:text> 
-  else if (($WIPstatus eq 'no') and contains($item//tei:encodingDesc/tei:editorialDecl/tei:p/@xml:id, 'RW')) then  <i18n:text key="referenceWork">Reference Work</i18n:text> 
-else <i18n:text key="fullTextAvailable">Editions</i18n:text>  , $lang, "/db/apps/salamanca/data/i18n", "en")
+
+            let $language       := i18n:process(
+                if ($item/parent::tei:TEI//tei:text/@xml:lang = 'la') then
+                    <i18n:text key="latin">Latein</i18n:text>
+                else
+                    <i18n:text key="spanish">Spanisch</i18n:text>, $lang, "/db/apps/salamanca/data/i18n", "en")
+            let $facetAvailability := i18n:process(
+                if (($WIPstatus eq 'yes')) then
+                    <i18n:text key="facsimiles">Facsimiles</i18n:text>
+                else if (($WIPstatus eq 'no') and contains($item//tei:encodingDesc/tei:editorialDecl/tei:p/@xml:id, 'AEW')) then
+                    <i18n:text key="AEW">Automatically Edited Work</i18n:text> 
+                else if (($WIPstatus eq 'no') and contains($item//tei:encodingDesc/tei:editorialDecl/tei:p/@xml:id, 'RW')) then
+                    <i18n:text key="referenceWork">Reference Work</i18n:text> 
+                else
+                    <i18n:text key="fullTextAvailable">Editions</i18n:text>, $lang, "/db/apps/salamanca/data/i18n", "en")
             let $completeWork   :=  $item/parent::tei:TEI//tei:text[@xml:id="completeWork"]
             let $volIcon        :=  if ($completeWork/@type='work_multivolume') then 'icon-text' else ()
             let $volLabel       :=  
@@ -429,9 +444,11 @@ else <i18n:text key="fullTextAvailable">Editions</i18n:text>  , $lang, "/db/apps
                     let $volIdShort := $volume/@n
                     let $volFrag    := sutil:getFragmentID($wid, $volId)
                     let $volLink    := 
-                        if (sutil:WRKisPublished($wid || '_' || $volId)) then $config:idserver || '/texts/' || $wid || ":vol" || $volIdShort
-                        (: existence of link serves as indicator for single volumes' publication status (whether published or not) in works list :)
-                        else ()
+                        if (sutil:WRKisPublished($wid || '_' || $volId)) then
+                            $config:idserver || '/texts/' || $wid || ":vol" || $volIdShort
+                            (: existence of link serves as indicator for single volumes' publication status (whether published or not) in works list :)
+                        else
+                            ()
                     let $volContent := $volIdShort||'&#xA0;&#xA0;'
                     return '"vol' || $index || '":' || '"' || $volLink || '","vol' || $index || 'Cont":'|| '"' ||$volContent ||'",'
             let $volumesMaps  :=  map:merge ( for $volume at $index in util:expand($completeWork)//tei:text[@type="work_volume"]

@@ -1145,7 +1145,7 @@ declare function admin:exportJSONFile($wid as xs:string, $filename as xs:string,
 
 declare function admin:buildFacets ($node as node(), $model as map (*), $lang as xs:string?) {
     let $debug := if ($config:debug = ("trace", "info")) then console:log("[Admin] Building facets for list view (version with Javascript)...") else ()
-    let $result := for $l in ("de", "en", "es")
+    let $result := for $l in ("en")
                     let $content      := app:WRKfinalFacets($node, $model, $l)
                     let $filename     := 'works_' || $l || '.json'
                     let $debug        := console:log("[Admin] Saving (Js) " || $l || " facets file in the database...")
@@ -1195,9 +1195,7 @@ declare function admin:buildFacets ($node as node(), $model as map (*), $lang as
 };
 :)
 
-
 (:Categories : title, status, WIP, monoMultiUrl, name, sortName, nameFacet :)
-
 
 declare function admin:buildDictList ($node as node(), $model as map (*), $lang as xs:string?) {
     let $debug := if ($config:debug = ("trace", "info")) then console:log("[Admin] Building lemma facets for list view (version with Javascript)...") else ()
@@ -1209,7 +1207,7 @@ declare function admin:buildDictList ($node as node(), $model as map (*), $lang 
                     let $debug        := console:log("[Admin] Exporting (Js) " || $l || " facets json file...")
                     let $exportStatus := admin:exportJSONFile($filename, $content, 'lemmalist')
                     return <div>Saved {$l} works list to {$storeStatus} and exported it to {$exportStatus}.</div>
-    let $debug := if ($config:debug = ("trace", "info")) then console:log("[Admin] LEmma finalFacets (Js) done!") else ()
+    let $debug := if ($config:debug = ("trace", "info")) then console:log("[Admin] Lemma finalFacets (Js) done!") else ()
     return $result
 };
 
@@ -1839,7 +1837,10 @@ declare function admin:sphinx-out($wid as xs:string*, $mode as xs:string?) {
             (: Now build a sphinx "row" for the fragment :)
             (: Lemmata and Works may happen to have the same numeric part of the work_id, resulting in duplicate $sphinx_ids if we don't take precautions :)
             let $lemma_offset := if (starts-with($work_id, 'L0')) then xs:long(substring($work_id, 2)) * 10000 else 0
-            let $sphinx_id    := xs:long(substring($work_id, 2)) * 100000000 + $lemma_offset + $index
+            let $sphinx_id    := if ($nodeType ne "wp") then
+                                    xs:long(substring($work_id, 2)) * 100000000 + $lemma_offset + $index
+                                 else
+                                    xs:long(substring($work_id, 3)) * 100000000 + $lemma_offset + $index
             let $html_snippet :=
                 <sphinx:document id="{$sphinx_id}">
                     <div>
