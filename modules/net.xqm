@@ -438,7 +438,7 @@ declare function local:negotiateCTSub($offers as xs:string*, $bestOffer as xs:st
 (: Interact with caddy server :)
 declare function net:getRoutingTable() as item()? {
     (: fn:json-doc($config:caddyRoutes) :)
-    let $request := <hc:request method="get" http-version="1.1" timeout="60000"/>
+    let $request := <hc:request method="get" http-version="1.1" timeout="600"/>
     let $resp := try { hc:send-request($request, $config:caddyRoutes) } catch * { () }
     return if ($resp[1]/@status eq "200" and exists($resp[2]))
            then parse-json(bin:decode-string($resp[2]))
@@ -496,8 +496,17 @@ declare function net:postRoutingTable($routes as array(*), $rtable as item()?) a
         if ($rtable instance of array(*) and array:size($rtable) gt 0) then
             $rtable
         else
-            let $debug := console:log("[NET] Routing: no usable table snapshot passed, fetching live table...")
-            return net:getRoutingTable()
+            let $debug := console:log("[NET] Routing: no usable table snapshot passed, fetching live table ...")
+            let $secondTry := net:getRoutingTable()
+            return if ($secondTry instance of array(*) and array:size($secondTry) gt 0) then
+                    let $debug := console:log("[NET] Routing: live table contains " || array:size($secondTry) || "entries.")
+                    return $secondTry
+                else if ($secondTry instance of array(*) and array:size($secondTry) gt 0) then
+                    let $debug := console:log("[NET] Routing: live table is empty.")
+                    return $secondTry
+                else
+                    let $debug := console:log("[NET] Routing: no usable table snapshot passed, fetching live table...")
+                    return error(xs:QName("ERROR"), "no usable routing information to process")
     return
         if (array:size($routes) = 0 or string-length($config:caddyRoutes) = 0) then
             0

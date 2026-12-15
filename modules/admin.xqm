@@ -2237,11 +2237,12 @@ declare function admin:createRoutes($wid as xs:string) {
     let $routingExportStatus := admin:exportJSONFile($wid, $wid || "_routes.json", $routingTable, "routing")
 
     let $debug := if ($routingExportStatus) then
-                        console:log("[Admin] Routing: Routing table successfully exported to " || $routingExportStatus || ".")
+                        console:log("[Admin] Routing: Routing table successfully exported to " || $routingExportStatus || ". Remember to run /var/data/caddy/etc/update_routes.sh!")
                     else
                         console:log("[Admin] Routing: There has been a problem saving routing table to " || $routingExportStatus || ".")
 
-    (: post routing table to caddy :)
+    (: don't post routing table to caddy, it cannot handle such a big config on the API :)
+    (: 
     let $rtBefore      := net:getRoutingTable()
     let $entriesBefore := if ($rtBefore instance of array(*)) then array:size($rtBefore) else 0
     let $newTotalEntries := if (string-length($config:caddyAPI) > 0 and array:size($routingTable) > 0) then
@@ -2250,20 +2251,12 @@ declare function admin:createRoutes($wid as xs:string) {
                             else
                                 let $debug := console:log("[Admin] Routing: WARNING!! - No nodes routing info to post ($config:caddyAPI = " || $config:caddyAPI || ", array:size($routingTable) = " || array:size($routingTable) || ").")
                                 return 0
-    (: 
-    let $routingTableAfter      := net:getRoutingTable()
-    let $entriesAfter           := if ($routingTableAfter instance of array(*)) then array:size($routingTableAfter) else 0
-    let $debug :=   if ($addedEntries > 0 and $entriesBefore + $addedEntries = $entriesAfter) then
-                        console:log("[Admin] Routing done: Routing table successfully posted, live routing table now contains " || $entriesBefore || "+" || $addedEntries || "=" || $entriesAfter || " entries.")
-                    else if ($addedEntries > 0) then 
-                        console:log("[Admin] Routing done: WARNING! Routing table posted, but something seems to be wrong with the numbers: " || $entriesBefore || " $entriesBefore + " || $addedEntries || " $addedEntries != " || $entriesAfter || " $entriesAfter. Maybe relevant entries had been in the routing table before and had to be deleted?")
-                    else
-                        console:log("[Admin] Routing done: WARNING!! - No entries posted. Live routing table contains " || $entriesAfter || " .")
-    :)
     let $debug := if ($newTotalEntries = $entriesBefore + array:size($routingTable)) then
                         console:log("[Admin] Routing done: Routing table successfully posted, live routing table now contains " || $newTotalEntries || " (" || $entriesBefore || "+" || array:size($routingTable) || ") entries.")
                   else
                         console:log("[Admin] Something is strange with posting the new routing table entries. (Total entries before: " || $entriesBefore || ", new entries: " || array:size($routingTable) || ", new total entries: " || $newTotalEntries || ".)")
+    :)
+
     let $runtime-ms := ((util:system-time() - $start-time) div xs:dayTimeDuration('PT1S'))  * 1000
     let $runtimeString := 
         if ($runtime-ms < (1000 * 60)) then format-number($runtime-ms div 1000, "#.##") || " Sek."

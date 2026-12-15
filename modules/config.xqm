@@ -89,7 +89,7 @@ declare variable $config:softwareserver := $config:proto || "://files."  || $con
 declare variable $config:apiserver      := $config:proto || "://api."    || $config:serverdomain;
 declare variable $config:apiserverTexts := $config:apiserver || '/v1/texts';
 declare variable $config:lodServer      := $config:apiserver || '/v1/xtriples';
-declare variable $config:caddyAPI       := "http://localhost:2019";
+declare variable $config:caddyAPI       := "http://caddy:2019";
 declare variable $config:caddyRoutes    := $config:caddyAPI || "/id/routing_map/mappings";
 
 
